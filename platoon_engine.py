@@ -47,11 +47,7 @@ def reinforce(platoon_id, men, ammo, machine_guns=0):
 
 
 def _update_movement():
-    for platoon in _platoons.values():
-        x, y = platoon.position_x_y
-        dx, dy = platoon.movement_vector_x_y
-
-        platoon.position_x_y = (x + dx, y + dy)
+    pass
 
 
 def _update_visibility():

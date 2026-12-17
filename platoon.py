@@ -4,6 +4,7 @@ from math import isfinite
 
 @dataclass
 class Platoon:
+    id: int
     strength: int
     side: str
 
@@ -33,6 +34,8 @@ class Platoon:
 
     def __post_init__(self):
         self.validate()
+
+    # Validation
 
     @staticmethod
     def _check_int(name, value, minimum=0, maximum=None):
@@ -67,7 +70,9 @@ class Platoon:
         return float(value[0]), float(value[1])
 
     def validate(self):
+        self._check_int("id", self.id)
         self._check_int("strength", self.strength)
+
         self._check_int("ammo", self.ammo, maximum=100)
         self._check_int("fatigue", self.fatigue, maximum=100)
         self._check_int("ammo_preserve", self.ammo_preserve, maximum=100)
@@ -101,12 +106,19 @@ class Platoon:
             raise TypeError("on_recon must be bool")
 
         self.position_x_y = self._check_vector(
-            "position_x_y", self.position_x_y
+            "position_x_y",
+            self.position_x_y,
         )
 
         self.movement_vector_x_y = self._check_vector(
-            "movement_vector_x_y", self.movement_vector_x_y
+            "movement_vector_x_y",
+            self.movement_vector_x_y,
         )
+
+    # ID
+
+    def get_id(self):
+        return self.id
 
     # Strength
 
@@ -142,20 +154,24 @@ class Platoon:
         self._check_int("fatigue", value, maximum=100)
         self.fatigue = value
 
-    # Position and movement
+    # Position
 
     def get_position(self):
         return self.position_x_y
 
     def set_position(self, x, y):
         self.position_x_y = self._check_vector(
-            "position_x_y", (x, y)
+            "position_x_y",
+            (x, y),
         )
+
+    # Movement
 
     def get_movement_vector(self):
         return self.movement_vector_x_y
 
     def set_movement_vector(self, x, y):
         self.movement_vector_x_y = self._check_vector(
-            "movement_vector_x_y", (x, y)
+            "movement_vector_x_y",
+            (x, y),
         )

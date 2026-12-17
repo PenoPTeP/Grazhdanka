@@ -1,125 +1,121 @@
-import platoon_engine
+from dataclasses import dataclass
+from platoon import Platoon
 
 
-class Battle:
-    def __init__(self, platoon_a_id, platoon_b_id):
-        if platoon_a_id == platoon_b_id:
-            raise ValueError("A platoon cannot fight itself")
+@dataclass(eq=False)
+class BattlePlatoon(Platoon):
+    attack_id: int | None = None
 
-        self._platoon_a_id = platoon_a_id
-        self._platoon_b_id = platoon_b_id
+    defense: float = 0.0
+    attack: float = 0.0
+    initiative: float = 0.0
+    firepower: float = 0.0
 
+    def __post_init__(self):
         self.validate()
 
-        self._attackers = set()
-
-        self._attacker_id = None
-        self._defender_id = None
-
     def validate(self):
-        a = platoon_engine.get_platoon(self._platoon_a_id)
-        b = platoon_engine.get_platoon(self._platoon_b_id)
+        super().validate()
 
-        if a.side == b.side:
-            raise ValueError("Battle participants must be enemies")
+        self._validate_attack_id(self.attack_id)
 
-    @property
-    def platoon_a_id(self):
-        return self._platoon_a_id
+        for name in ("defense", "attack", "initiative", "firepower"):
+            self._validate_combat_stat(name, getattr(self, name))
 
-    @property
-    def platoon_b_id(self):
-        return self._platoon_b_id
+    # Validation
 
-    @property
-    def attackers(self):
-        return frozenset(self._attackers)
+    @staticmethod
+    def _validate_attack_id(value):
+        if value is not None and type(value) is not int:
+            raise TypeError("attack_id must be an integer or None")
 
-    @property
-    def attacker_id(self):
-        return self._attacker_id
+    @staticmethod
+    def _validate_combat_stat(name, value):
+        Platoon._check_number(name, value, minimum=0)
 
-    @property
-    def defender_id(self):
-        return self._defender_id
+    # Attack ID
 
-    def get_platoon_ids(self):
-        return self._platoon_a_id, self._platoon_b_id
+    def get_attack_id(self):
+        return self.attack_id
 
-    def contains(self, platoon_id):
-        return platoon_id in (
-            self._platoon_a_id,
-            self._platoon_b_id,
-        )
+    def set_attack_id(self, value):
+        self._validate_attack_id(value)
+        self.attack_id = value
 
-    def _check_participant(self, platoon_id):
-        if not self.contains(platoon_id):
-            raise ValueError("Platoon is not part of this battle")
+    # Defense
 
-    def get_opponent_id(self, platoon_id):
-        self._check_participant(platoon_id)
+    def get_defense(self):
+        return self.defense
 
-        if platoon_id == self._platoon_a_id:
-            return self._platoon_b_id
+    def set_defense(self, value):
+        self._validate_combat_stat("defense", value)
+        self.defense = float(value)
 
-        return self._platoon_a_id
+    # Attack
 
-    # Attack orders
+    def get_attack(self):
+        return self.attack
 
-    def mark_attacker(self, platoon_id):
-        self._check_participant(platoon_id)
-        self._attackers.add(platoon_id)
+    def set_attack(self, value):
+        self._validate_combat_stat("attack", value)
+        self.attack = float(value)
 
-    def unmark_attacker(self, platoon_id):
-        self._check_participant(platoon_id)
-        self._attackers.discard(platoon_id)
+    # Initiative
 
-    def set_attackers(self, platoon_ids):
-        platoon_ids = set(platoon_ids)
+    def get_initiative(self):
+        return self.initiative
 
-        if not platoon_ids.issubset(set(self.get_platoon_ids())):
-            raise ValueError("Only battle participants can be attackers")
+    def set_initiative(self, value):
+        self._validate_combat_stat("initiative", value)
+        self.initiative = float(value)
 
-        self._attackers = platoon_ids
+    # Firepower
 
-    def clear_attackers(self):
-        self._attackers.clear()
+    def get_firepower(self):
+        return self.firepower
 
-    def is_attacker(self, platoon_id):
-        self._check_participant(platoon_id)
-        return platoon_id in self._attackers
+    def set_firepower(self, value):
+        self._validate_combat_stat("firepower", value)
+        self.firepower = float(value)
 
-    # Actual roles for the current tick
+    # All combat statistics
 
-    def set_roles(self, attacker_id, defender_id):
-        self._check_participant(attacker_id)
-        self._check_participant(defender_id)
+    def get_combat_stats(self):
+        return {
+            "attack": self.attack,
+            "defense": self.defense,
+            "initiative": self.initiative,
+            "firepower": self.firepower,
+        }
 
-        if attacker_id == defender_id:
-            raise ValueError("Attacker and defender must differ")
+    def set_combat_stats(
+        self,
+        attack,
+        defense,
+        initiative,
+        firepower,
+    ):
+        values = {
+            "attack": attack,
+            "defense": defense,
+            "initiative": initiative,
+            "firepower": firepower,
+        }
 
-        self._attacker_id = attacker_id
-        self._defender_id = defender_id
+        for name, value in values.items():
+            self._validate_combat_stat(name, value)
 
-    def clear_roles(self):
-        self._attacker_id = None
-        self._defender_id = None
+        self.attack = float(attack)
+        self.defense = float(defense)
+        self.initiative = float(initiative)
+        self.firepower = float(firepower)
 
-    # Allow Battle objects to be stored in a set.
+    # Identity-based equality and hashing.
+    # Required because BattlePlatoon instances are mutable
+    # and will be stored in sets.
 
     def __eq__(self, other):
-        if not isinstance(other, Battle):
-            return NotImplemented
-
-        return frozenset(self.get_platoon_ids()) == frozenset(
-            other.get_platoon_ids()
-        )
+        return self is other
 
     def __hash__(self):
-        return hash(frozenset(self.get_platoon_ids()))
-
-    def __repr__(self):
-        return (
-            f"Battle({self._platoon_a_id!r}, "
-            f"{self._platoon_b_id!r})"
-        )
+        return object.__hash__(self)
